@@ -2,7 +2,7 @@
 
 这是 [0.5players](https://github.com/al13n321/0.5players) v1.0.3 的浏览器移植版。游戏在支持 WebGL 2 的手机和电脑浏览器内运行。
 
-游玩链接[(https://github.com/luckyvovll/0player_html)].
+游玩链接https://github.com/luckyvovll/0player_html.
 
 轻点或拖动棋块，也可用屏幕方向键逐格移动。拖动空白处可平移，双指可平移和缩放。顶部的「起点」只会把视野移回开局位置。
 
