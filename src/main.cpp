@@ -93,6 +93,8 @@ EMSCRIPTEN_KEEPALIVE void game_gesture(float old_x, float old_y, float x, float 
 EMSCRIPTEN_KEEPALIVE void game_view(int overview) {
     float zoom = overview ? overview_zoom() : std::clamp(world.camera.offset.x / 6.f, 18.f, 38.f);
     Vector2 target = overview ? world.size.to_float() * .5f : starting_position;
+    if (!overview && world.camera.offset.x < world.camera.offset.y)
+        target.x -= std::min(5.f, 0.8f * world.camera.offset.x / zoom);
     update_view(zoom / world.camera.offset.y, target);
 }
 

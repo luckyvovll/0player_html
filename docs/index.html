@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#151914">
   <title>0.5players</title>
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
   <main class="game">
@@ -14,6 +14,7 @@
       <div class="view-controls" aria-label="视野">
         <button type="button" data-view="0" disabled>起点</button>
         <button type="button" data-view="1" disabled>全图</button>
+        <button type="button" id="show-hints" aria-haspopup="dialog">提示</button>
         <button type="button" id="show-help" aria-haspopup="dialog">玩法</button>
       </div>
     </header>
@@ -22,15 +23,15 @@
       <p id="status" role="status">正在加载棋盘…</p>
     </section>
     <footer class="controls" aria-label="游戏操作">
-      <div class="directions" aria-label="移动棋块">
-        <button type="button" data-move="0" aria-label="向左" disabled>←</button>
+      <div class="history" role="group" aria-label="操作历史">
+        <button type="button" data-history="0" aria-label="撤销" title="撤销" disabled>↶</button>
+        <button type="button" data-history="1" aria-label="重做" title="重做" disabled>↷</button>
+      </div>
+      <div class="directions" role="group" aria-label="移动棋块">
         <button type="button" data-move="1" aria-label="向上" disabled>↑</button>
+        <button type="button" data-move="0" aria-label="向左" disabled>←</button>
         <button type="button" data-move="3" aria-label="向下" disabled>↓</button>
         <button type="button" data-move="2" aria-label="向右" disabled>→</button>
-      </div>
-      <div class="history" aria-label="操作历史">
-        <button type="button" data-history="0" disabled>撤销</button>
-        <button type="button" data-history="1" disabled>重做</button>
       </div>
     </footer>
   </main>
@@ -42,6 +43,11 @@
       <li>拖动空白处平移。双指拖动可平移，双指捏合或张开可缩放。</li>
       <li>用鼠标时，滚轮缩放，中键拖动平移，方向键移动，Z 撤销，X 重做。</li>
     </ul>
+    <p>从左下角开始，游戏目标有两个：<br>
+      ①SUNFLOWER（向日葵）：点亮中央的核心（心脏）。<br>
+      ②MOONFLOWER（月之花）：点亮所有核心（心脏）。</p>
+    <p>注意：游戏中某几个地方的状态是一次性的，如果不确定其用途，请善用撤回功能，可以先去完成其他地方<br>
+      提示中包含了开发者的提示，为防止剧透已做遮挡处理</p>
     <h2>存档</h2>
     <p id="progress-status" role="status">进度自动保存在此浏览器。换浏览器时可导出后再导入。</p>
     <div class="progress-actions" aria-label="存档操作">
@@ -55,9 +61,27 @@
     <p>本版本基于 Michael Kolupaev 的 <a href="https://github.com/al13n321/0.5players">0.5players</a>，增加了浏览器和触屏支持。<a href="LICENSE-0.5players.txt">MIT 许可证</a> · <a href="LICENSE-raylib.txt">raylib 许可证</a></p>
     <form method="dialog"><button type="submit">返回棋盘</button></form>
   </dialog>
+  <dialog id="hints" aria-labelledby="hints-title">
+    <header class="dialog-header">
+      <h2 id="hints-title">官方提示</h2>
+      <form method="dialog"><button type="submit">关闭</button></form>
+    </header>
+    <p>按原版的区域顺序排列。每张图和每条文字提示都需要单独确认。</p>
+    <div id="hint-regions"></div>
+    <p>提示原文和配图来自 <a href="https://plus.cerisetalis.com/0PLAYER/">0PLAYER 开发团队</a>，采用 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。网页增加了中文翻译。</p>
+  </dialog>
+  <dialog id="spoiler-confirm" aria-labelledby="spoiler-title">
+    <h2 id="spoiler-title">要查看这条剧透吗？</h2>
+    <p id="spoiler-description"></p>
+    <form method="dialog" class="dialog-actions">
+      <button type="submit" value="cancel" autofocus>取消</button>
+      <button type="submit" value="reveal">查看剧透</button>
+    </form>
+  </dialog>
   <noscript>游玩需要启用 JavaScript。</noscript>
-  <script src="progress.js?v=2"></script>
-  <script src="controls.js?v=2"></script>
-  <script defer src="game.js?v=2"></script>
+  <script src="hints.js?v=3"></script>
+  <script src="progress.js?v=3"></script>
+  <script src="controls.js?v=3"></script>
+  <script defer src="game.js?v=3"></script>
 </body>
 </html>

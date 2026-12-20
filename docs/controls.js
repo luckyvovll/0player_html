@@ -22,7 +22,7 @@ function showGameError() {
 // The Emscripten loader reads Module before starting the game.
 var Module = {
   canvas,
-  locateFile(path, prefix) { return `${prefix}${path}?v=2`; },
+  locateFile(path, prefix) { return `${prefix}${path}?v=3`; },
   onAbort: showGameError,
   onGameError: showGameError,
   onProgressChanged,

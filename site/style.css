@@ -10,14 +10,15 @@
 body { margin: 0; overflow: hidden; overscroll-behavior: none; }
 
 .game {
+  position: relative;
   height: 100vh;
   height: 100dvh;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
 }
 
-.toolbar, .controls {
+.toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -51,7 +52,7 @@ button {
 button:active:not(:disabled) { background: #485741; }
 button:disabled { opacity: .55; cursor: default; }
 button:focus-visible, canvas:focus-visible { outline: 2px solid #d9e6bc; outline-offset: -2px; }
-.view-controls, .directions, .history { display: flex; gap: 4px; }
+.view-controls, .history { display: flex; gap: 4px; }
 .toolbar { border-bottom: 1px solid #343e32; }
 .view-controls button { background: #222920; }
 
@@ -79,9 +80,28 @@ canvas {
   text-align: center;
 }
 
-.controls { border-top: 1px solid #343e32; justify-content: center; column-gap: 10px; }
-.directions button { font-size: 22px; padding: 0; }
-.history button { background: #33382b; }
+.controls {
+  position: absolute;
+  right: calc(8px + env(safe-area-inset-right));
+  bottom: calc(8px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.directions {
+  display: grid;
+  grid-template-columns: repeat(3, 44px);
+  gap: 4px;
+}
+
+.directions [data-move="1"] { grid-column: 2; }
+.directions [data-move="0"] { grid-column: 1; }
+.controls button { pointer-events: auto; font-size: 22px; padding: 0; background: #263026ee; }
+.controls button:active:not(:disabled) { background: #485741; }
+.controls button:disabled { pointer-events: none; }
 
 dialog {
   width: min(460px, calc(100% - 28px));
@@ -101,16 +121,26 @@ dialog ul { padding-left: 1.25em; }
 dialog a { color: #d9e6bc; }
 dialog form { text-align: right; }
 .progress-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.dialog-header, .dialog-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+}
 
-@media (orientation: landscape) and (max-height: 520px) {
-  .game { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto; }
-  .toolbar { grid-column: 1 / -1; }
-  .controls {
-    flex-direction: column;
-    justify-content: center;
-    border-top: 0;
-    border-left: 1px solid #343e32;
-    overflow-y: auto;
-  }
-  .directions { display: grid; grid-template-columns: repeat(2, 44px); }
+.dialog-actions { justify-content: flex-end; }
+.hint-region { border-top: 1px solid #465140; }
+.hint-region summary { padding: 10px 0; cursor: pointer; }
+.hint-region small { color: #c0c9b6; display: block; margin-left: 1em; }
+.hint-group { padding-bottom: 10px; }
+.hint-group h3 { margin: 4px 0; font-size: 15px; }
+.hint-items { display: flex; flex-wrap: wrap; gap: 6px; }
+.hint-item { max-width: 100%; }
+.hint-item.is-open { flex-basis: 100%; }
+.hint-content { margin-top: 6px; overflow-wrap: anywhere; }
+.hint-content img { display: block; width: 100%; height: auto; max-width: 100%; }
+.hint-content p { margin: 0 0 6px; }
+
+@media (max-width: 360px) {
+  h1 { font-size: 16px; }
 }
