@@ -45,6 +45,7 @@ def main():
             "-std=c++20", "-O3", "-DNDEBUG", "-sUSE_GLFW=3",
             "-sMIN_WEBGL_VERSION=2", "-sMAX_WEBGL_VERSION=2",
             "-sALLOW_MEMORY_GROWTH=1", "-sENVIRONMENT=web",
+            "-sEXPORTED_RUNTIME_METHODS=HEAPU8",
             *preload, "-o", str(dist / "game.js"),
         ],
         check=True,

@@ -235,6 +235,7 @@ void handle_misc_input(World &w, IVec hover) {
     if (undo_requested && w.undo_idx > 1) {
         w.undo_idx -= 1;
         w.load(w.undo.at(w.undo_idx - 1), true);
+        ++w.progress_revision;
 
         // (This is a probably unreliable, I haven't thought through how this interacts with everything else.)
         if (w.recording_active != -1 && !w.recordings.at(w.recording_active).empty())
@@ -243,6 +244,7 @@ void handle_misc_input(World &w, IVec hover) {
     if (redo_requested && w.undo_idx < w.undo.size() && w.recording_active == -1) {
         w.undo_idx += 1;
         w.load(w.undo.at(w.undo_idx - 1), true);
+        ++w.progress_revision;
     }
 
     for (int y = 1; y + 1 < w.size.y; ++y) {
@@ -345,8 +347,11 @@ bool select_tile(World &w, IVec pos) {
         had_selected |= tile.selected;
         tile.selected = false;
     }
-    if (cell.tile == -1)
+    if (cell.tile == -1) {
+        if (had_selected)
+            ++w.progress_revision;
         return had_selected;
+    }
     std::vector<int> tiles = find_welded_tile_group(w, cell.tile);
     for (int ti: tiles)
         w.tiles.at(ti).selected = true;

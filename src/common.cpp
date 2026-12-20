@@ -361,6 +361,7 @@ struct World {
 
     std::vector<std::vector<char>> undo;
     size_t undo_idx = 0; // undo[undo_idx - 1] is the current state
+    uint32_t progress_revision = 0;
     KeyRepeater undo_repeat;
     std::deque<bool> history_requests; // true for redo, false for undo
     KeyRepeater redo_repeat;
@@ -429,6 +430,7 @@ struct World {
         if (undo.empty() || out != undo.back()) {
             undo.push_back(out);
             undo_idx = undo.size();
+            ++progress_revision;
         }
     }
 

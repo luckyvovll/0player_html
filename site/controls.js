@@ -14,7 +14,7 @@ function showGameError() {
   ready = false;
   statusMessage.hidden = false;
   statusMessage.textContent = "棋盘无法加载。请用支持 WebGL 2 的浏览器打开，或重新加载页面。";
-  for (const button of document.querySelectorAll("[data-view], [data-move], [data-history]")) {
+  for (const button of document.querySelectorAll("[data-view], [data-move], [data-history], [data-progress]")) {
     button.disabled = true;
   }
 }
@@ -22,20 +22,24 @@ function showGameError() {
 // The Emscripten loader reads Module before starting the game.
 var Module = {
   canvas,
+  locateFile(path, prefix) { return `${prefix}${path}?v=2`; },
   onAbort: showGameError,
   onGameError: showGameError,
-  onGameReady() {
+  onProgressChanged,
+  async onGameReady() {
+    await initProgress();
     ready = true;
     resizeBoard();
     statusMessage.hidden = true;
-    for (const button of document.querySelectorAll("[data-view], [data-move], [data-history]")) {
+    for (const button of document.querySelectorAll("[data-view], [data-move], [data-history], [data-progress]")) {
       button.disabled = false;
     }
   },
 };
 
 window.addEventListener("error", (event) => {
-  if (event.target instanceof HTMLScriptElement && event.target.src.endsWith("/game.js")) {
+  if (event.target instanceof HTMLScriptElement && event.target.src &&
+      new URL(event.target.src).pathname.endsWith("/game.js")) {
     showGameError();
   }
 }, true);
