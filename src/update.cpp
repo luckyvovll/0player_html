@@ -285,10 +285,14 @@ void buffer_drag(World &w, IVec hover) {
 }
 
 void buffer_inputs(World &w, IVec hover) {
-    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+    // Ctrl+left drag is camera movement, not a tile click or drag.
+    static bool mouse_panning = false;
+    if (!IsMouseButtonDown(MOUSE_BUTTON_LEFT)) mouse_panning = false;
+    else if (IsKeyDown(KEY_LEFT_CONTROL)) mouse_panning = true;
+    if (!mouse_panning && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
         if (hover.x != -1)
             w.buffered_actions.push_back(Action {.type = ACTION_SELECT, .pos = hover});
-    } else if (IsMouseButtonDown(MOUSE_BUTTON_LEFT) && hover.x != -1 && w.prev_hover.x != -1 && hover != w.prev_hover) {
+    } else if (!mouse_panning && IsMouseButtonDown(MOUSE_BUTTON_LEFT) && hover.x != -1 && w.prev_hover.x != -1 && hover != w.prev_hover) {
         buffer_drag(w, hover);
     }
 

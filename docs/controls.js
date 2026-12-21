@@ -8,7 +8,7 @@ const board = canvas.parentElement;
 const help = document.getElementById("help");
 const points = new Map();
 const dragThreshold = 8;
-const runtimeVersion = "3"; // Version of the unchanged compiled game files.
+const runtimeVersion = "6";
 const graphicsHelp = "当前浏览器无法创建 WebGL 2 图形环境。桌面端可检查浏览器的图形加速是否开启，重启浏览器后再试，或换一个更新版浏览器。";
 
 let ready = false;
@@ -137,9 +137,55 @@ for (const button of document.querySelectorAll("[data-view]")) {
 for (const button of document.querySelectorAll("[data-move]")) {
   button.addEventListener("click", () => Module._game_move(Number(button.dataset.move)));
 }
-for (const button of document.querySelectorAll("[data-history]")) {
-  button.addEventListener("click", () => Module._game_history(Number(button.dataset.history)));
+const undoButton = document.querySelector('[data-history="0"]');
+const undoHoldDelay = 1000;
+const undoRepeatInterval = 180;
+let undoPointer = null;
+let undoHoldTimer;
+let undoRepeatTimer;
+let suppressUndoClick = false;
+
+function undoOnce() {
+  if (ready && !undoButton.disabled) Module._game_history(0);
 }
+
+function stopUndoHold(event) {
+  if (undoPointer === null || (event?.pointerId != null && event.pointerId !== undoPointer)) return;
+  clearTimeout(undoHoldTimer);
+  clearInterval(undoRepeatTimer);
+  undoPointer = null;
+  if (event?.type !== "pointerup") suppressUndoClick = true;
+}
+
+undoButton.addEventListener("pointerdown", (event) => {
+  if (!event.isPrimary || event.button !== 0 || undoPointer !== null || undoButton.disabled) return;
+  suppressUndoClick = false;
+  undoPointer = event.pointerId;
+  undoButton.setPointerCapture(event.pointerId);
+  undoHoldTimer = setTimeout(() => {
+    suppressUndoClick = true;
+    undoOnce();
+    undoRepeatTimer = setInterval(undoOnce, undoRepeatInterval);
+  }, undoHoldDelay);
+});
+undoButton.addEventListener("pointermove", (event) => {
+  if (event.pointerId !== undoPointer) return;
+  const rect = undoButton.getBoundingClientRect();
+  const slop = 12;
+  if (event.clientX < rect.left - slop || event.clientX > rect.right + slop ||
+      event.clientY < rect.top - slop || event.clientY > rect.bottom + slop) stopUndoHold(event);
+});
+for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+  undoButton.addEventListener(type, stopUndoHold);
+}
+undoButton.addEventListener("contextmenu", (event) => event.preventDefault());
+window.addEventListener("blur", stopUndoHold);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) stopUndoHold();
+});
+undoButton.addEventListener("click", (event) => {
+  if (event.detail === 0 || !suppressUndoClick) undoOnce();
+});
 
 function position(event) {
   const rect = canvas.getBoundingClientRect();
@@ -158,6 +204,16 @@ function pinchMetrics() {
   };
 }
 
+// The web runtime maps legacy touch events to mouse presses. Pointer Events
+// below already handle touch: forwarding both would select on finger-down
+// before a pan or pinch can be distinguished from a tap.
+for (const type of ["touchstart", "touchmove", "touchend", "touchcancel"]) {
+  canvas.addEventListener(type, (event) => {
+    if (event.cancelable) event.preventDefault();
+    event.stopImmediatePropagation();
+  }, {capture: true, passive: false});
+}
+
 canvas.addEventListener("pointerdown", (event) => {
   if (!ready || event.pointerType === "mouse") return;
   event.preventDefault();
@@ -165,7 +221,7 @@ canvas.addEventListener("pointerdown", (event) => {
   const point = position(event);
   points.set(event.pointerId, point);
   if (points.size === 1) {
-    gesture = {type: "tap", start: point, last: point, onTile: Module._game_has_tile(point.x, point.y)};
+    gesture = {type: "tap", start: point, last: point};
   } else if (points.size === 2) {
     if (gesture.type === "tile") Module._game_cancel_drag();
     gesture = {type: "pinch", last: pinchMetrics()};
@@ -188,7 +244,7 @@ canvas.addEventListener("pointermove", (event) => {
   if (gesture.type === "tap") {
     const {start} = gesture;
     if (Math.hypot(point.x - start.x, point.y - start.y) < dragThreshold) return;
-    gesture.type = gesture.onTile ? "tile" : "pan";
+    gesture.type = Module._game_can_touch_drag(start.x, start.y) ? "tile" : "pan";
     if (gesture.type === "tile") Module._game_select(start.x, start.y);
   }
 
@@ -203,7 +259,10 @@ canvas.addEventListener("pointermove", (event) => {
 function endPointer(event) {
   if (!points.delete(event.pointerId)) return;
   if (ready && event.type === "pointerup" && gesture.type === "tap") {
-    Module._game_select(gesture.start.x, gesture.start.y);
+    const point = position(event);
+    if (Math.hypot(point.x - gesture.start.x, point.y - gesture.start.y) < dragThreshold) {
+      Module._game_select(gesture.start.x, gesture.start.y);
+    }
   } else if (ready && event.type !== "pointerup" && gesture.type === "tile") {
     Module._game_cancel_drag();
   }
