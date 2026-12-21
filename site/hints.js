@@ -100,107 +100,127 @@ const hintsDialog = document.getElementById("hints");
 const spoilerDialog = document.getElementById("spoiler-confirm");
 const spoilerDescription = document.getElementById("spoiler-description");
 const hintRegions = document.getElementById("hint-regions");
-let pendingSpoiler;
-const openedSpoilers = new Set();
+const hintIndex = document.getElementById("hint-index");
+const hintDetail = document.getElementById("hint-detail");
+const hintDetailTitle = document.getElementById("hint-detail-title");
+const hintDetailEnglish = document.getElementById("hint-detail-english");
+const hintDetailBody = document.getElementById("hint-detail-body");
+const backToRegions = document.getElementById("back-to-hint-regions");
+const unlockedRegions = new Set();
+let pendingSpoiler = null;
+let activeButton = null;
+let indexScroll = 0;
 
-function spoilerButton(label, description, renderContent) {
-  const item = document.createElement("div");
-  item.className = "hint-item";
-  const button = document.createElement("button");
-  button.type = "button";
-  button.textContent = `${label} · 已遮挡`;
-  button.setAttribute("aria-expanded", "false");
-  const content = document.createElement("div");
-  content.className = "hint-content";
-  content.hidden = true;
-  item.append(button, content);
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
 
-  function hide() {
-    content.replaceChildren();
-    content.hidden = true;
-    item.classList.remove("is-open");
-    button.textContent = `${label} · 已遮挡`;
-    button.setAttribute("aria-expanded", "false");
-    openedSpoilers.delete(hide);
+function hintImage(filename, label) {
+  const link = element("a", "hint-image");
+  link.href = `hint-media/${filename}.png`;
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.setAttribute("aria-label", `${label}（在新标签页打开原图）`);
+  const image = element("img");
+  image.src = link.href;
+  image.alt = label;
+  image.loading = "lazy";
+  link.append(image);
+  return link;
+}
+
+function showDetail(entry, button) {
+  indexScroll = hintsDialog.scrollTop;
+  activeButton = button;
+  hintDetailTitle.textContent = entry.zh;
+  hintDetailEnglish.textContent = entry.en;
+  hintDetailBody.replaceChildren();
+
+  if (entry.groups) {
+    for (const [index, [id, frames, zh, en]] of entry.groups.entries()) {
+      const group = element("section", "hint-group");
+      const colon = zh.indexOf("：");
+      group.append(
+        element("h4", "", `${index + 1}. ${colon < 0 ? zh : zh.slice(0, colon)}`),
+        element("p", "", colon < 0 ? zh : zh.slice(colon + 1)),
+      );
+      const original = element("p", "hint-original", en);
+      original.lang = "en";
+      group.append(original);
+      if (frames) {
+        const gallery = element("div", "hint-gallery");
+        for (let frame = 1; frame <= frames; frame++) {
+          gallery.append(hintImage(`${id}_${frame}`, `${entry.zh} · 提示 ${index + 1} · 图 ${frame}`));
+        }
+        group.append(gallery);
+      }
+      hintDetailBody.append(group);
+    }
+  } else {
+    hintDetailBody.append(hintImage("labels", "开发者标注了谜题名称的完整地图"));
   }
 
+  hintIndex.hidden = true;
+  hintDetail.hidden = false;
+  hintsDialog.scrollTop = 0;
+  hintDetailTitle.focus({preventScroll: true});
+}
+
+const mapEntry = {zh: "标注地图", en: "ANNOTATED MAP"};
+for (const entry of [...officialHints, mapEntry]) {
+  const button = element("button", "hint-region");
+  button.type = "button";
+  button.setAttribute("aria-controls", "hint-detail");
+  const labels = element("span", "hint-region-label");
+  const english = element("small", "", entry.en);
+  english.lang = "en";
+  labels.append(element("span", "", entry.zh), english);
+  const indicator = element("span", "hint-region-count", entry.groups ? `${entry.groups.length} 条 ›` : "查看 ›");
+  indicator.setAttribute("aria-hidden", "true");
+  button.append(labels, indicator);
   button.addEventListener("click", () => {
-    if (!content.hidden) {
-      hide();
+    if (unlockedRegions.has(entry)) {
+      showDetail(entry, button);
       return;
     }
-    pendingSpoiler = () => {
-      renderContent(content);
-      content.hidden = false;
-      item.classList.add("is-open");
-      button.textContent = `收起${label}`;
-      button.setAttribute("aria-expanded", "true");
-      openedSpoilers.add(hide);
-    };
-    spoilerDescription.textContent = description;
+    pendingSpoiler = {entry, button};
+    spoilerDescription.textContent = entry.groups
+      ? `「${entry.zh}」的文字和配图会一起显示，可能透露这一带的解谜机制。`
+      : "完整地图标注了谜题名称和位置，可能透露尚未探索的内容。";
     spoilerDialog.returnValue = "cancel";
     spoilerDialog.showModal();
   });
-  return item;
+  hintRegions.append(button);
 }
 
-function imageSpoiler(label, description, filename) {
-  return spoilerButton(label, description, (content) => {
-    const fullImage = document.createElement("a");
-    const image = document.createElement("img");
-    image.alt = description;
-    image.src = `hint-media/${filename}.png`;
-    fullImage.href = image.src;
-    fullImage.target = "_blank";
-    fullImage.rel = "noopener";
-    fullImage.setAttribute("aria-label", `${description} · 打开原图`);
-    fullImage.append(image);
-    content.append(fullImage);
-  });
+function showIndex(restoreFocus) {
+  hintDetail.hidden = true;
+  hintDetailBody.replaceChildren();
+  hintIndex.hidden = false;
+  hintsDialog.scrollTop = restoreFocus ? indexScroll : 0;
+  if (restoreFocus) activeButton?.focus({preventScroll: true});
+  activeButton = null;
 }
 
-for (const region of officialHints) {
-  const section = document.createElement("details");
-  section.className = "hint-region";
-  const summary = document.createElement("summary");
-  const english = document.createElement("small");
-  english.lang = "en";
-  english.textContent = region.en;
-  summary.append(region.zh, english);
-  section.append(summary);
-  for (const [index, [id, frames, zh, en]] of region.groups.entries()) {
-    const group = document.createElement("section");
-    group.className = "hint-group";
-    const heading = document.createElement("h3");
-    heading.textContent = `提示 ${index + 1}`;
-    const items = document.createElement("div");
-    items.className = "hint-items";
-    const description = `${region.zh} · ${heading.textContent}`;
-    for (let frame = 1; frame <= frames; frame++) {
-      const label = `图 ${frame}`;
-      items.append(imageSpoiler(label, `${description} · ${label}`, `${id}_${frame}`));
-    }
-    items.append(spoilerButton("文字说明", `${description} · 中英对照`, (content) => {
-      const chineseText = document.createElement("p");
-      chineseText.lang = "zh-CN";
-      chineseText.textContent = zh;
-      const englishText = document.createElement("p");
-      englishText.lang = "en";
-      englishText.textContent = en;
-      content.append(chineseText, englishText);
-    }));
-    group.append(heading, items);
-    section.append(group);
-  }
-  hintRegions.append(section);
-}
-
-hintRegions.append(imageSpoiler("标注地图", "开发者标注了谜题名称的完整地图", "labels"));
-document.getElementById("show-hints").addEventListener("click", () => hintsDialog.showModal());
+backToRegions.addEventListener("click", () => showIndex(true));
+document.getElementById("show-hints").addEventListener("click", () => {
+  showIndex(false);
+  hintsDialog.showModal();
+  hintsDialog.scrollTop = 0;
+});
 hintsDialog.addEventListener("close", () => {
-  for (const hide of openedSpoilers) hide();
+  unlockedRegions.clear();
+  pendingSpoiler = null;
+  showIndex(false);
 });
 spoilerDialog.addEventListener("close", () => {
-  if (spoilerDialog.returnValue === "reveal") pendingSpoiler?.();
-  pendingSpoiler = undefined;
+  if (spoilerDialog.returnValue === "reveal" && pendingSpoiler && hintsDialog.open) {
+    const {entry, button} = pendingSpoiler;
+    unlockedRegions.add(entry);
+    showDetail(entry, button);
+  }
+  pendingSpoiler = null;
 });
