@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#151914">
   <title>0.5players</title>
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
   <main class="game">
@@ -27,8 +27,7 @@
     </section>
     <footer class="controls" aria-label="游戏操作">
       <div class="history" role="group" aria-label="操作历史">
-        <button type="button" data-history="0" aria-label="撤销" title="撤销" disabled>↶</button>
-        <button type="button" data-history="1" aria-label="重做" title="重做" disabled>↷</button>
+        <button type="button" data-history="0" title="点按一次，按住 1 秒后连续撤回" disabled>撤回</button>
       </div>
       <div class="directions" role="group" aria-label="移动棋块">
         <button type="button" data-move="1" aria-label="向上" disabled>↑</button>
@@ -43,8 +42,9 @@
     <h2>操作方法</h2>
     <ul>
       <li>轻点棋块选中，再用方向按钮逐格移动。也可以直接拖动棋块。</li>
-      <li>拖动空白处平移。双指拖动可平移，双指捏合或张开可缩放。</li>
-      <li>用鼠标时，滚轮缩放，中键拖动平移，方向键移动，Z 撤销，X 重做。</li>
+      <li>拖动空白处或未选中的棋块来平移地图（已有选中时）。双指可平移或缩放，选中状态会保留；点空白处才取消选中。</li>
+      <li>点「撤回」退一步，按住 1 秒后连退，松手停止。</li>
+      <li>用鼠标时，滚轮缩放，中键拖动平移，方向键移动，Z 撤回，X 重做。</li>
     </ul>
     <p>从左下角开始，游戏目标有两个：<br>
       ①SUNFLOWER（向日葵）：点亮中央的核心（心脏）。<br>
@@ -94,6 +94,6 @@
   <noscript>游玩需要启用 JavaScript。</noscript>
   <script src="hints.js?v=4"></script>
   <script src="progress.js?v=3"></script>
-  <script src="controls.js?v=5"></script>
+  <script src="controls.js?v=6"></script>
 </body>
 </html>

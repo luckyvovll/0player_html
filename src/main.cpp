@@ -66,6 +66,16 @@ EMSCRIPTEN_KEEPALIVE int game_has_tile(float x, float y) {
     return pos.x != -1 && world.get_cell(pos).tile != -1;
 }
 
+EMSCRIPTEN_KEEPALIVE int game_can_touch_drag(float x, float y) {
+    IVec pos = world.cell_at_screen({x, y});
+    if (world.editor.on || pos.x == -1) return false;
+    int tile = world.get_cell(pos).tile;
+    if (tile == -1) return false;
+    if (world.tiles.at(tile).selected) return true;
+    return std::none_of(world.tiles.begin(), world.tiles.end(),
+                        [](const Tile &item) { return item.selected; });
+}
+
 EMSCRIPTEN_KEEPALIVE void game_select(float x, float y) {
     IVec pos = world.cell_at_screen({x, y});
     if (!world.editor.on && pos.x != -1)
