@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#151914">
   <title>0.5players</title>
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
   <main class="game">
@@ -20,7 +20,10 @@
     </header>
     <section class="board" aria-label="游戏棋盘">
       <canvas id="canvas" aria-label="0.5players 游戏画面" tabindex="0"></canvas>
-      <p id="status" role="status">正在加载棋盘…</p>
+      <div id="status">
+        <p id="status-message" role="status">正在加载棋盘…</p>
+        <button type="button" id="reload-game" hidden>重新加载</button>
+      </div>
     </section>
     <footer class="controls" aria-label="游戏操作">
       <div class="history" role="group" aria-label="操作历史">
@@ -57,7 +60,7 @@
       <button type="button" id="restart-progress" data-progress disabled>重新开始</button>
       <input type="file" id="import-file" accept=".0psave,application/octet-stream" hidden>
     </div>
-    <p>网页版：<a href="https://github.com/luckyvovll">luckyvovll 的 GitHub</a> · <a href="https://github.com/luckyvovll/0player_html">项目源码</a></p>
+    <p>网页版：<a href="https://github.com/luckyvovll/0player_html">GitHub 项目</a></p>
     <p>棋盘包含原作谜题的剧透。</p>
     <p>原作 <a href="https://plus.cerisetalis.com/0PLAYER/">0PLAYER</a> 由 Katelyn Delta、Cerise Talis、Seren✩、Panic、Deusovi 和 Abi 等人创作，采用 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。</p>
     <p>本版本基于 Michael Kolupaev 的 <a href="https://github.com/al13n321/0.5players">0.5players</a>，增加了浏览器和触屏支持。<a href="LICENSE-0.5players.txt">MIT 许可证</a> · <a href="LICENSE-raylib.txt">raylib 许可证</a></p>
@@ -91,7 +94,6 @@
   <noscript>游玩需要启用 JavaScript。</noscript>
   <script src="hints.js?v=4"></script>
   <script src="progress.js?v=3"></script>
-  <script src="controls.js?v=3"></script>
-  <script defer src="game.js?v=3"></script>
+  <script src="controls.js?v=5"></script>
 </body>
 </html>

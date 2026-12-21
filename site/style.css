@@ -74,11 +74,15 @@ canvas {
   inset: 0;
   display: grid;
   place-content: center;
+  justify-items: center;
+  gap: 12px;
   margin: 0;
   padding: 20px;
   background: #090b08;
   text-align: center;
 }
+
+#status-message { margin: 0; max-width: 42ch; }
 
 .controls {
   position: absolute;
