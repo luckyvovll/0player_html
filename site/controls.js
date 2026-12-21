@@ -1,49 +1,120 @@
 "use strict";
 
 const canvas = document.getElementById("canvas");
-const statusMessage = document.getElementById("status");
+const statusPanel = document.getElementById("status");
+const statusMessage = document.getElementById("status-message");
+const reloadButton = document.getElementById("reload-game");
 const board = canvas.parentElement;
 const help = document.getElementById("help");
 const points = new Map();
 const dragThreshold = 8;
+const runtimeVersion = "3"; // Version of the unchanged compiled game files.
+const graphicsHelp = "当前浏览器无法创建 WebGL 2 图形环境。桌面端可检查浏览器的图形加速是否开启，重启浏览器后再试，或换一个更新版浏览器。";
 
 let ready = false;
 let gesture = null;
+let startupFailed = false;
+let graphicsUnavailable = false;
 
-function showGameError() {
+function showGameError(message) {
+  if (startupFailed) return;
+  startupFailed = true;
   ready = false;
-  statusMessage.hidden = false;
-  statusMessage.textContent = "棋盘无法加载。请用支持 WebGL 2 的浏览器打开，或重新加载页面。";
+  statusPanel.hidden = false;
+  statusMessage.textContent = message;
+  reloadButton.hidden = false;
   for (const button of document.querySelectorAll("[data-view], [data-move], [data-history], [data-progress]")) {
     button.disabled = true;
   }
 }
 
+reloadButton.addEventListener("click", () => location.reload());
+
+// Some desktop graphics configurations can only create the context without
+// anti-aliasing or on the low-power GPU. Retry on the game canvas only.
+const originalGameContext = canvas.getContext.bind(canvas);
+canvas.getContext = function (type, attributes) {
+  const context = originalGameContext(type, attributes);
+  if (type !== "webgl2" || context) return context;
+  const fallback = originalGameContext(type, {...attributes, antialias: false, powerPreference: "low-power"});
+  graphicsUnavailable = !fallback;
+  if (!fallback) showGameError(graphicsHelp);
+  return fallback;
+};
+
 // The Emscripten loader reads Module before starting the game.
 var Module = {
   canvas,
-  locateFile(path, prefix) { return `${prefix}${path}?v=3`; },
-  onAbort: showGameError,
-  onGameError: showGameError,
+  locateFile(path, prefix) { return `${prefix}${path}?v=${runtimeVersion}`; },
+  onAbort() {
+    showGameError(graphicsUnavailable ? graphicsHelp : "游戏运行组件启动失败。请更新或重启浏览器后重试。");
+  },
+  onGameError() {
+    showGameError(graphicsUnavailable ? graphicsHelp : "棋盘初始化失败，不一定是浏览器不支持。请尝试重新加载。");
+  },
   onProgressChanged,
   async onGameReady() {
     await initProgress();
+    if (startupFailed) return;
     ready = true;
     resizeBoard();
-    statusMessage.hidden = true;
+    statusPanel.hidden = true;
     for (const button of document.querySelectorAll("[data-view], [data-move], [data-history], [data-progress]")) {
       button.disabled = false;
     }
   },
 };
 
-window.addEventListener("error", (event) => {
-  if (event.target instanceof HTMLScriptElement && event.target.src &&
-      new URL(event.target.src).pathname.endsWith("/game.js")) {
-    showGameError();
+async function fetchGameFile(filename, label) {
+  try {
+    const response = await fetch(Module.locateFile(filename, ""));
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return await response.arrayBuffer();
+  } catch {
+    showGameError(`${label}加载失败。请检查网络或浏览器的内容拦截设置，再重新加载。`);
+    return null;
   }
-}, true);
-canvas.addEventListener("webglcontextlost", showGameError);
+}
+
+async function startGame() {
+  if (location.protocol === "file:") {
+    showGameError("直接打开本地 HTML 无法加载游戏文件。请通过网页版网址或本地 HTTP 服务打开。");
+    return;
+  }
+  if (typeof WebAssembly === "undefined") {
+    showGameError("当前浏览器没有启用 WebAssembly。请使用支持 WebAssembly 的浏览器打开。");
+    return;
+  }
+  if (typeof WebGL2RenderingContext === "undefined") {
+    showGameError(graphicsHelp);
+    return;
+  }
+  // Pass fully downloaded bytes to the stock runtime so startup does not
+  // depend on streaming Response bodies or WebAssembly streaming support.
+  const [data, wasm] = await Promise.all([
+    fetchGameFile("game.data", "棋盘资源"),
+    fetchGameFile("game.wasm", "游戏运行组件"),
+  ]);
+  if (!data || !wasm || startupFailed) return;
+  Module.wasmBinary = new Uint8Array(wasm);
+  Module.getPreloadedPackage = (_name, expectedSize) => {
+    if (data.byteLength !== expectedSize) {
+      showGameError("棋盘资源不完整或版本不一致。请重新加载网页。");
+      throw new Error("Unexpected game.data size");
+    }
+    return data;
+  };
+  const script = document.createElement("script");
+  script.src = Module.locateFile("game.js", "");
+  script.addEventListener("error", () => {
+    showGameError("游戏脚本加载失败。请检查网络或浏览器的内容拦截设置，再重新加载。");
+  });
+  document.body.append(script);
+}
+
+canvas.addEventListener("webglcontextlost", () => {
+  showGameError("浏览器与图形设备的连接已中断。请重新加载；上次已保存的进度会保留。");
+});
 
 function resizeBoard() {
   const {clientWidth, clientHeight} = board;
@@ -53,7 +124,11 @@ function resizeBoard() {
   }
 }
 
-new ResizeObserver(resizeBoard).observe(board);
+if (typeof ResizeObserver === "function") {
+  new ResizeObserver(resizeBoard).observe(board);
+} else {
+  window.addEventListener("resize", resizeBoard);
+}
 
 document.getElementById("show-help").addEventListener("click", () => help.showModal());
 for (const button of document.querySelectorAll("[data-view]")) {
@@ -144,3 +219,5 @@ canvas.addEventListener("pointercancel", endPointer);
 canvas.addEventListener("lostpointercapture", endPointer);
 canvas.addEventListener("contextmenu", (event) => event.preventDefault());
 canvas.addEventListener("wheel", (event) => event.preventDefault(), {passive: false});
+
+startGame();
