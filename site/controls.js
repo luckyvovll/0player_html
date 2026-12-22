@@ -8,6 +8,7 @@ const board = canvas.parentElement;
 const help = document.getElementById("help");
 const points = new Map();
 const dragThreshold = 8;
+const tileDragGrace = 100; // Briefly favor a second finger over starting a tile move.
 const runtimeVersion = "6";
 const graphicsHelp = "当前浏览器无法创建 WebGL 2 图形环境。桌面端可检查浏览器的图形加速是否开启，重启浏览器后再试，或换一个更新版浏览器。";
 
@@ -204,6 +205,15 @@ function pinchMetrics() {
   };
 }
 
+function activateTileDrag(pending) {
+  if (!ready || gesture !== pending || points.size !== 1 || pending.type !== "tile-pending") return;
+  clearTimeout(pending.timer);
+  pending.type = "tile";
+  // Clicking one of the selected tiles preserves the existing multi-selection.
+  Module._game_select(pending.start.x, pending.start.y);
+  Module._game_drag(pending.last.x, pending.last.y);
+}
+
 // The web runtime maps legacy touch events to mouse presses. Pointer Events
 // below already handle touch: forwarding both would select on finger-down
 // before a pan or pinch can be distinguished from a tap.
@@ -223,6 +233,7 @@ canvas.addEventListener("pointerdown", (event) => {
   if (points.size === 1) {
     gesture = {type: "tap", start: point, last: point};
   } else if (points.size === 2) {
+    if (gesture.type === "tile-pending") clearTimeout(gesture.timer);
     if (gesture.type === "tile") Module._game_cancel_drag();
     gesture = {type: "pinch", last: pinchMetrics()};
   }
@@ -244,8 +255,19 @@ canvas.addEventListener("pointermove", (event) => {
   if (gesture.type === "tap") {
     const {start} = gesture;
     if (Math.hypot(point.x - start.x, point.y - start.y) < dragThreshold) return;
-    gesture.type = Module._game_can_touch_drag(start.x, start.y) ? "tile" : "pan";
-    if (gesture.type === "tile") Module._game_select(start.x, start.y);
+    if (Module._game_has_tile(start.x, start.y)) {
+      gesture.type = "tile-pending";
+      gesture.last = point;
+      const pending = gesture;
+      pending.timer = setTimeout(() => activateTileDrag(pending), tileDragGrace);
+      return;
+    }
+    gesture.type = "pan";
+  }
+
+  if (gesture.type === "tile-pending") {
+    gesture.last = point;
+    return;
   }
 
   if (gesture.type === "tile") {
@@ -257,15 +279,30 @@ canvas.addEventListener("pointermove", (event) => {
 });
 
 function endPointer(event) {
-  if (!points.delete(event.pointerId)) return;
-  if (ready && event.type === "pointerup" && gesture.type === "tap") {
+  if (!points.has(event.pointerId)) return;
+  if (ready && event.type === "pointerup" && points.size === 1) {
     const point = position(event);
-    if (Math.hypot(point.x - gesture.start.x, point.y - gesture.start.y) < dragThreshold) {
-      Module._game_select(gesture.start.x, gesture.start.y);
+    if (gesture.type === "tap") {
+      const {start} = gesture;
+      if (Math.hypot(point.x - start.x, point.y - start.y) < dragThreshold) {
+        Module._game_select(start.x, start.y);
+      } else if (Module._game_has_tile(start.x, start.y)) {
+        // A very short swipe may end before a pointermove comes through.
+        Module._game_select(start.x, start.y);
+        Module._game_drag(point.x, point.y);
+      } else {
+        Module._game_gesture(start.x, start.y, point.x, point.y, 1);
+      }
+    } else if (gesture.type === "tile-pending") {
+      // Do not make a fast single-finger swipe wait for the grace timer.
+      gesture.last = point;
+      activateTileDrag(gesture);
     }
   } else if (ready && event.type !== "pointerup" && gesture.type === "tile") {
     Module._game_cancel_drag();
   }
+  if (gesture.type === "tile-pending") clearTimeout(gesture.timer);
+  points.delete(event.pointerId);
   if (!points.size) {
     gesture = null;
   } else if (points.size >= 2) {
